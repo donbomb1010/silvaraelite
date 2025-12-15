@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silvara Elite | Premium Jewelry</title>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+
+    <style>
+        /* Custom Config & Animations */
+        :root {
+            --primary-blue: #0f172a;
+            /* Slate 900 */
+            --accent-blue: #3b82f6;
+            /* Blue 500 */
+            --bg-white: #ffffff;
+            --bg-off-white: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-white);
+            color: var(--primary-blue);
+            scroll-behavior: smooth;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Preloader */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader-fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        jw: {
+                            dark: '#0f172a',
+                            light: '#f1f5f9',
+                            blue: '#2563eb',
+                            gold: '#eab308'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        // User Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyC3iRRkim9sHhz6EIdSwmGgvu5rqTmgRBw",
+            authDomain: "jewellery-cb2c1.firebaseapp.com",
+            projectId: "jewellery-cb2c1",
+            storageBucket: "jewellery-cb2c1.firebasestorage.app",
+            messagingSenderId: "801019137996",
+            appId: "1:801019137996:web:457bd49a69541c43b51769",
+            measurementId: "G-NYZT97BLJF"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Expose Firebase services to the global window object for React
+        window.jwFirebase = {
+            auth,
+            db,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged,
+            updateProfile,
+            doc,
+            setDoc,
+
+            getDoc,
+            collection,
+            getDocs
+        };
+
+        console.log("Firebase Initialized");
+    </script>
+</head>
+
+<body>
+
+    <div id="preloader">
+        <div class="text-center">
+            <img src="./silvara.jpeg" alt="Silvara Elite"
+                class="h-24 w-24 object-cover rounded-full mb-4 animate-pulse shadow-lg" />
+            <div class="w-16 h-1 bg-blue-600 mx-auto animate-pulse"></div>
+        </div>
+    </div>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- CLOUDINARY CONFIG (PLEASE UPDATE THESE) ---
+        // 1. Log in to Cloudinary
+        // 2. Go to Settings > Upload > Add Upload Preset (Make sure Mode is "Unsigned")
+        // 3. Copy the Cloud Name and Preset Name below:
+        const CLOUDINARY_CLOUD_NAME = "dl6gzgu6i"; // e.g., "dxyz123"
+        const CLOUDINARY_UPLOAD_PRESET = "NEWSIMAGE"; // e.g., "ml_default"
+        const INSTAGRAM_USERNAME = "silvara_elite";
+
+        // --- MOCK DATA & UTILS ---
+
+        const INITIAL_PRODUCTS = [
+            { id: 1, name: "Sapphire Drop Necklace", price: 24999, category: "Necklace", image: "https://images.unsplash.com/photo-1599643478518-17488fbbcd75?auto=format&fit=crop&q=80&w=800", desc: "Elegant deep blue sapphire pendant on a silver chain." },
+            { id: 2, name: "Diamond Halo Ring", price: 74999, category: "Ring", image: "https://images.unsplash.com/photo-1605100804763-eb2fc645a45c?auto=format&fit=crop&q=80&w=800", desc: "A stunning brilliant-cut diamond surrounded by a halo of smaller stones." },
+            { id: 3, name: "Pearl Elegance Earrings", price: 12499, category: "Earrings", image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&q=80&w=800", desc: "Classic freshwater pearls mounted on 14k white gold studs." },
+            { id: 4, name: "Ocean Blue Bracelet", price: 28999, category: "Bracelet", image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&q=80&w=800", desc: "Topaz gemstones set in a delicate link bracelet." },
+            { id: 5, name: "Minimalist Gold Band", price: 16999, category: "Ring", image: "https://images.unsplash.com/photo-1603974372310-492c67b93fd8?auto=format&fit=crop&q=80&w=800", desc: "A sleek, modern 18k gold band for everyday wear." },
+            { id: 6, name: "Silver Charm Anklet", price: 7499, category: "Anklet", image: "https://images.unsplash.com/photo-1630329432857-81766627f12e?auto=format&fit=crop&q=80&w=800", desc: "Sterling silver chain with delicate maritime charms." }
+        ];
+
+        const INITIAL_BLOG_POSTS = [
+            {
+                id: 1,
+                title: "The Art of Layering Necklaces",
+                date: "Oct 12, 2023",
+                excerpt: "Discover how to combine lengths and styles for a chic look. Layering necklaces is an art form that allows you to express your individual style. Start with a delicate choker, add a mid-length pendant, and finish with a longer chain to create depth and dimension.",
+                image: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 2,
+                title: "Caring for Your Silver",
+                date: "Sep 28, 2023",
+                excerpt: "Simple tips to keep your sterling silver shining bright forever. Silver jewelry naturally tarnishes over time when exposed to air and moisture. To keep it looking its best, store your pieces in a cool, dry place, preferably in an anti-tarnish bag.",
+                image: "https://images.unsplash.com/photo-1630329432857-81766627f12e?auto=format&fit=crop&q=80&w=800"
+            },
+            {
+                id: 3,
+                title: "Gemstone Meanings",
+                date: "Sep 15, 2023",
+                excerpt: "What does your favorite stone say about your personality? From the deep blue of sapphires symbolizing wisdom to the fiery red of rubies representing passion, every gemstone carries a unique history and meaning.",
+                image: "https://images.unsplash.com/photo-1599643478518-17488fbbcd75?auto=format&fit=crop&q=80&w=800"
+            }
+        ];
+
+        // --- COMPONENTS ---
+
+        // 1. REUSABLE UI COMPONENTS
+        const Button = ({ children, onClick, variant = 'primary', className = '', type = 'button', disabled = false }) => {
+            const baseStyle = "px-6 py-3 rounded-md font-medium transition-all duration-300 flex items-center justify-center gap-2";
+            const variants = {
+                primary: "bg-slate-900 text-white hover:bg-slate-800 shadow-lg hover:shadow-xl disabled:bg-slate-400",
+                outline: "border border-slate-900 text-slate-900 hover:bg-slate-50",
+                danger: "bg-red-500 text-white hover:bg-red-600",
+                ghost: "text-slate-600 hover:text-blue-600 hover:bg-blue-50"
+            };
+            return <button type={type} onClick={onClick} disabled={disabled} className={`${baseStyle} ${variants[variant]} ${className}`}>{children}</button>;
+        };
+
+        const Input = ({ label, error, ...props }) => (
+            <div className="mb-4">
+                {label && <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>}
+                <input
+                    className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 transition-all ${error ? 'border-red-500 focus:ring-red-200' : 'border-slate-200 focus:ring-blue-500'}`}
+                    {...props}
+                />
+                {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+            </div>
+        );
+
+        // 2. LAYOUT PARTS
+        const Navbar = ({ setView, cartCount, isAdmin, setIsAdmin, currentUser, handleLogout }) => {
+            const [isOpen, setIsOpen] = useState(false);
+
+            const navLinks = [
+                { name: 'Home', view: 'home' },
+                { name: 'Shop', view: 'shop' },
+                { name: 'Blog', view: 'blog' },
+                { name: 'About', view: 'about' },
+                { name: 'Contact', view: 'contact' },
+            ];
+
+            return (
+                <nav className="sticky top-0 z-50 bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 backdrop-blur-md border-b border-gray-300 shadow-md">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex justify-between items-center h-24">
+                            {/* Logo */}
+                            <div className="flex-shrink-0 cursor-pointer flex items-center" onClick={() => setView('home')}>
+                                <img src="./silvara.jpeg" alt="Silvara Elite" className="h-16 w-16 object-cover rounded-full border-2 border-slate-100 shadow-sm" />
+                            </div>
+
+                            {/* Desktop Menu */}
+                            <div className="hidden md:flex space-x-12">
+                                {navLinks.map((link) => (
+                                    <button key={link.name} onClick={() => setView(link.view)} className="text-slate-800 hover:text-blue-700 font-semibold uppercase tracking-[0.15em] text-xs transition-all duration-300 hover:scale-105">
+                                        {link.name}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Icons & Auth */}
+                            <div className="flex items-center space-x-6">
+
+                                {/* Login/User Status */}
+                                {currentUser ? (
+                                    <div className="flex items-center gap-2 group relative">
+                                        <i className="ph ph-user-circle text-2xl text-slate-800"></i>
+                                        <div className="hidden md:block text-xs font-bold uppercase tracking-wider text-slate-700">
+                                            {currentUser.displayName?.split(' ')[0] || 'User'}
+                                        </div>
+                                        {/* Simple Logout Dropdown */}
+                                        <div className="absolute right-0 top-8 w-32 bg-white shadow-lg rounded-md hidden group-hover:block border border-slate-100 p-2">
+                                            <button onClick={handleLogout} className="w-full text-left text-xs px-2 py-1 hover:bg-slate-50 text-red-600">Logout</button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <button onClick={() => setView('login')} className="text-slate-800 hover:text-blue-700 text-xs font-bold uppercase tracking-wider">
+                                        Login
+                                    </button>
+                                )}
+
+                                {/* Cart */}
+                                <div className="relative cursor-pointer group" onClick={() => setView('cart')}>
+                                    <i className="ph ph-shopping-bag text-2xl text-slate-800 group-hover:text-blue-700 transition-colors"></i>
+                                    {cartCount > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
+                                            {cartCount}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {/* Mobile Menu Btn */}
+                                <div className="md:hidden">
+                                    <button onClick={() => setIsOpen(!isOpen)}>
+                                        <i className={`ph ${isOpen ? 'ph-x' : 'ph-list'} text-2xl text-slate-800`}></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Mobile Menu */}
+                    {isOpen && (
+                        <div className="md:hidden bg-gray-50 border-b border-gray-200 animate-fade-in">
+                            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                {navLinks.map((link) => (
+                                    <button
+                                        key={link.name}
+                                        onClick={() => { setView(link.view); setIsOpen(false); }}
+                                        className="block w-full text-left px-3 py-3 text-slate-600 hover:bg-slate-100 hover:text-blue-600 rounded-md text-sm font-bold uppercase tracking-wider"
+                                    >
+                                        {link.name}
+                                    </button>
+                                ))}
+                                {!currentUser ? (
+                                    <button onClick={() => { setView('login'); setIsOpen(false); }} className="block w-full text-left px-3 py-3 text-blue-600 font-bold uppercase tracking-wider">
+                                        Login / Sign Up
+                                    </button>
+                                ) : (
+                                    <button onClick={() => { handleLogout(); setIsOpen(false); }} className="block w-full text-left px-3 py-3 text-red-600 font-bold uppercase tracking-wider">
+                                        Logout
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Footer = ({ setView }) => (
+            <footer className="bg-slate-900 text-white pt-16 pb-8">
+                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                    <div>
+                        <h2 className="text-2xl font-serif font-bold mb-4 tracking-widest">Silvara Elite</h2>
+                        <p className="text-slate-400 text-sm leading-relaxed">Defining elegance since 2010. We craft jewelry that tells your story.</p>
+                    </div>
+                    <div>
+                        <h3 className="font-semibold mb-4 text-slate-200">Shop</h3>
+                        <ul className="space-y-2 text-sm text-slate-400">
+                            <li><button onClick={() => setView('shop')} className="hover:text-white transition-colors">New Arrivals</button></li>
+                            <li><button onClick={() => setView('shop')} className="hover:text-white transition-colors">Best Sellers</button></li>
+                            <li><button onClick={() => setView('shop')} className="hover:text-white transition-colors">Rings</button></li>
+                            <li><button onClick={() => setView('shop')} className="hover:text-white transition-colors">Necklaces</button></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 className="font-semibold mb-4 text-slate-200">Help</h3>
+                        <ul className="space-y-2 text-sm text-slate-400">
+                            <li><button onClick={() => setView('about')} className="hover:text-white transition-colors">Shipping & Returns</button></li>
+                            <li><button onClick={() => setView('about')} className="hover:text-white transition-colors">FAQ</button></li>
+                            <li><button onClick={() => setView('contact')} className="hover:text-white transition-colors">Contact Us</button></li>
+                            <li><button onClick={() => setView('about')} className="hover:text-white transition-colors">Care Guide</button></li>
+                        </ul>
+                    </div>
+                </div>
+                <div className="border-t border-slate-800 pt-8 text-center text-slate-500 text-sm">
+                    © 2025 Silvara Elite. All rights reserved.
+                </div>
+            </footer>
+        );
+
+        // 3. AUTH PAGES
+
+        const Login = ({ setView, setIsAdmin }) => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [fieldErrors, setFieldErrors] = useState({});
+
+            const validate = () => {
+                const errors = {};
+                if (!email) errors.email = "Email is required";
+                else if (!/\S+@\S+\.\S+/.test(email)) errors.email = "Email is invalid";
+
+                if (!password) errors.password = "Password is required";
+                else if (password.length < 6) errors.password = "Password must be at least 6 characters";
+
+                setFieldErrors(errors);
+                return Object.keys(errors).length === 0;
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setError('');
+                if (!validate()) return;
+
+                setLoading(true);
+
+                try {
+                    if (window.jwFirebase) {
+                        // 1. Authenticate with Firebase
+                        const userCredential = await window.jwFirebase.signInWithEmailAndPassword(window.jwFirebase.auth, email, password);
+
+                        // 2. Check for Admin Role in Firestore
+                        try {
+                            const userDoc = await window.jwFirebase.getDoc(window.jwFirebase.doc(window.jwFirebase.db, "users", userCredential.user.uid));
+                            if (userDoc.exists()) {
+                                const userData = userDoc.data();
+                                if (userData.role === 'admin') {
+                                    setIsAdmin(true);
+                                    // alert("Welcome Admin!"); 
+                                }
+                            }
+                        } catch (docError) {
+                            console.error("Error fetching user role:", docError);
+                        }
+
+                        setView('home');
+                    } else {
+                        setError("Firebase not initialized.");
+                    }
+                } catch (err) {
+                    let msg = "Failed to login.";
+                    if (err.code === 'auth/invalid-credential') msg = "Invalid email or password.";
+                    if (err.code === 'auth/user-not-found') msg = "No user found with this email.";
+                    if (err.code === 'auth/wrong-password') msg = "Incorrect password.";
+                    setError(msg);
+                }
+                setLoading(false);
+            };
+
+            return (
+                <div className="flex items-center justify-center min-h-[70vh] px-4 animate-fade-in">
+                    <div className="bg-white p-8 rounded-lg shadow-lg max-w-md w-full border border-slate-100">
+                        <h2 className="text-3xl font-serif font-bold text-center mb-2">Welcome Back</h2>
+                        <p className="text-center text-slate-500 mb-8">Sign in to access your account</p>
+
+                        {error && <div className="bg-red-50 text-red-600 p-3 rounded mb-4 text-sm">{error}</div>}
+
+                        <form onSubmit={handleSubmit}>
+                            <Input
+                                label="Email Address"
+                                type="email"
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                placeholder="name@example.com"
+                                error={fieldErrors.email}
+                            />
+                            <Input
+                                label="Password"
+                                type="password"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                placeholder="••••••••"
+                                error={fieldErrors.password}
+                            />
+                            <Button type="submit" className="w-full mt-2" disabled={loading}>
+                                {loading ? 'Signing In...' : 'Sign In'}
+                            </Button>
+                        </form>
+
+                        <div className="mt-6 text-center text-sm text-slate-500">
+                            Don't have an account? <button onClick={() => setView('signup')} className="text-blue-600 font-semibold hover:underline">Sign Up</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SignUp = ({ setView }) => {
+            const [name, setName] = useState('');
+            const [email, setEmail] = useState('');
+            const [mobile, setMobile] = useState('');
+            const [password, setPassword] = useState('');
+            const [confirmPassword, setConfirmPassword] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [fieldErrors, setFieldErrors] = useState({});
+
+            const validate = () => {
+                const errors = {};
+                if (!name.trim()) errors.name = "Full Name is required";
+
+                if (!email) errors.email = "Email is required";
+                else if (!/\S+@\S+\.\S+/.test(email)) errors.email = "Email is invalid";
+
+                if (!mobile) errors.mobile = "Mobile Number is required";
+                else if (mobile.length < 10) errors.mobile = "Mobile Number must be at least 10 digits";
+
+                if (!password) errors.password = "Password is required";
+                else if (password.length < 6) errors.password = "Password must be at least 6 characters";
+
+                if (password !== confirmPassword) errors.confirmPassword = "Passwords do not match";
+
+                setFieldErrors(errors);
+                return Object.keys(errors).length === 0;
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setError('');
+                if (!validate()) return;
+
+                setLoading(true);
+                try {
+                    if (window.jwFirebase) {
+                        const userCredential = await window.jwFirebase.createUserWithEmailAndPassword(window.jwFirebase.auth, email, password);
+                        await window.jwFirebase.updateProfile(userCredential.user, {
+                            displayName: name
+                        });
+                        // Optional: Create a user doc in Firestore
+                        try {
+                            await window.jwFirebase.setDoc(window.jwFirebase.doc(window.jwFirebase.db, "users", userCredential.user.uid), {
+                                name: name,
+                                email: email,
+                                mobile: mobile,
+                                role: 'customer',
+                                createdAt: new Date().toISOString()
+                            });
+                        } catch (docErr) {
+                            console.error("Error creating user doc", docErr);
+                        }
+
+                        alert("Account created successfully!");
+                        setView('home');
+                    } else {
+                        setError("Firebase not initialized.");
+                    }
+                } catch (err) {
+                    let msg = "Failed to sign up.";
+                    if (err.code === 'auth/email-already-in-use') msg = "Email is already in use.";
+                    if (err.code === 'auth/weak-password') msg = "Password is too weak.";
+                    setError(msg);
+                }
+                setLoading(false);
+            };
+
+            return (
+                <div className="flex items-center justify-center min-h-[70vh] px-4 animate-fade-in">
+                    <div className="bg-white p-8 rounded-lg shadow-lg max-w-md w-full border border-slate-100">
+                        <h2 className="text-3xl font-serif font-bold text-center mb-2">Create Account</h2>
+                        <p className="text-center text-slate-500 mb-8">Join Silvara Elite today</p>
+
+                        {error && <div className="bg-red-50 text-red-600 p-3 rounded mb-4 text-sm">{error}</div>}
+
+                        <form onSubmit={handleSubmit}>
+                            <Input
+                                label="Full Name"
+                                type="text"
+                                value={name}
+                                onChange={e => setName(e.target.value)}
+                                placeholder="John Doe"
+                                error={fieldErrors.name}
+                            />
+                            <Input
+                                label="Email Address"
+                                type="email"
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                placeholder="name@example.com"
+                                error={fieldErrors.email}
+                            />
+                            <Input
+                                label="Mobile Number"
+                                type="tel"
+                                value={mobile}
+                                onChange={e => setMobile(e.target.value)}
+                                placeholder="1234567890"
+                                error={fieldErrors.mobile}
+                            />
+                            <Input
+                                label="Password"
+                                type="password"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                placeholder="At least 6 characters"
+                                error={fieldErrors.password}
+                            />
+                            <Input
+                                label="Confirm Password"
+                                type="password"
+                                value={confirmPassword}
+                                onChange={e => setConfirmPassword(e.target.value)}
+                                placeholder="••••••••"
+                                error={fieldErrors.confirmPassword}
+                            />
+                            <Button type="submit" className="w-full mt-2" disabled={loading}>
+                                {loading ? 'Creating Account...' : 'Sign Up'}
+                            </Button>
+                        </form>
+
+                        <div className="mt-6 text-center text-sm text-slate-500">
+                            Already have an account? <button onClick={() => setView('login')} className="text-blue-600 font-semibold hover:underline">Log In</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 4. PAGE VIEWS
+
+        // --- HOME ---
+        const Home = ({ setView, products }) => (
+            <div className="animate-fade-in">
+                {/* Hero */}
+                <section className="relative h-[80vh] flex items-center justify-center bg-slate-50 overflow-hidden">
+                    <div className="absolute inset-0">
+                        <img src="https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&q=80&w=2000" className="w-full h-full object-cover opacity-90" alt="Hero Jewelry" />
+                        <div className="absolute inset-0 bg-slate-900/30"></div>
+                    </div>
+                    <div className="relative z-10 text-center text-white px-4">
+                        <h2 className="text-xl md:text-2xl font-light mb-4 tracking-[0.2em] uppercase">New Collection</h2>
+                        <h1 className="text-5xl md:text-7xl font-serif font-bold mb-6">Timeless Elegance</h1>
+                        <Button onClick={() => setView('shop')} className="mx-auto bg-white text-slate-900 hover:bg-slate-100">Shop Now</Button>
+                    </div>
+                </section>
+
+                {/* Categories */}
+                <section className="py-20 max-w-7xl mx-auto px-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {['Rings', 'Necklaces', 'Earrings'].map(cat => (
+                            <div key={cat} className="group relative h-80 overflow-hidden rounded-lg cursor-pointer" onClick={() => setView('shop')}>
+                                <div className="absolute inset-0 bg-slate-200 group-hover:scale-105 transition-transform duration-700"></div>
+                                {/* Placeholder bg color, normally an img */}
+                                <div className="absolute inset-0 bg-slate-900/10 group-hover:bg-slate-900/20 transition-colors"></div>
+                                <div className="absolute bottom-6 left-6">
+                                    <h3 className="text-2xl font-serif font-bold text-slate-900 group-hover:text-blue-700 transition-colors">{cat}</h3>
+                                    <span className="text-sm text-slate-600 uppercase tracking-wider">View Collection</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* Featured Products */}
+                <section className="py-20 bg-slate-50">
+                    <div className="max-w-7xl mx-auto px-4">
+                        <div className="flex justify-between items-end mb-12">
+                            <h2 className="text-3xl font-serif font-bold text-slate-900">Featured Pieces</h2>
+                            <button onClick={() => setView('shop')} className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">View All <i className="ph ph-arrow-right"></i></button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                            {products.slice(0, 4).map(product => (
+                                <ProductCard key={product.id} product={product} setView={setView} />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            </div>
+        );
+
+        // --- SHOP ---
+        const Shop = ({ products, setView }) => {
+            const [filter, setFilter] = useState('All');
+            const categories = ['All', ...new Set(products.map(p => p.category))];
+
+            const filteredProducts = filter === 'All' ? products : products.filter(p => p.category === filter);
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-12 animate-fade-in">
+                    <div className="text-center mb-12">
+                        <h1 className="text-4xl font-serif font-bold mb-4">The Collection</h1>
+                        <p className="text-slate-500 max-w-2xl mx-auto">Explore our handpicked selection of premium jewelry, crafted with precision and passion.</p>
+                    </div>
+
+                    {/* Filters */}
+                    <div className="flex flex-wrap justify-center gap-4 mb-12">
+                        {categories.map(cat => (
+                            <button
+                                key={cat}
+                                onClick={() => setFilter(cat)}
+                                className={`px-6 py-2 rounded-full text-sm font-medium transition-all ${filter === cat ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-900'}`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {filteredProducts.map(product => (
+                            <ProductCard key={product.id} product={product} setView={setView} />
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- PRODUCT DETAIL ---
+        const ProductDetail = ({ product, addToCart, setView, currentUser }) => {
+            if (!product) return null;
+
+            const handleDM = () => {
+                if (!currentUser) {
+                    alert("Please login first to send an inquiry.");
+                    setView('login');
+                    return;
+                }
+                const message = `Hello, I am interested in the ${product.name} (Price: ₹${product.price.toLocaleString()}).\n\nPlease send me more details regarding sizing and availability.`;
+
+                // Try to copy to clipboard
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(message).then(() => {
+                        alert("Inquiry details copied to clipboard!\n\nRedirecting to Instagram...\n1. Paste the message.\n2. Send it to us!");
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    }).catch(err => {
+                        console.error('Failed to copy text: ', err);
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    });
+                } else {
+                    window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                }
+            };
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-12 animate-fade-in">
+                    <button onClick={() => setView('shop')} className="mb-8 text-slate-500 hover:text-slate-900 flex items-center gap-2">
+                        <i className="ph ph-arrow-left"></i> Back to Shop
+                    </button>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                        <div className="bg-slate-100 rounded-lg overflow-hidden h-[500px]">
+                            <img src={product.image} alt={product.name} className="w-full h-full object-cover hover:scale-110 transition-transform duration-700" />
+                        </div>
+                        <div>
+                            <span className="text-blue-600 font-medium tracking-wider uppercase text-sm">{product.category}</span>
+                            <h1 className="text-4xl font-serif font-bold text-slate-900 mt-2 mb-4">{product.name}</h1>
+                            <p className="text-2xl text-slate-700 font-light mb-6">₹{product.price.toLocaleString()}</p>
+                            <p className="text-slate-500 leading-relaxed mb-8">{product.desc || "A masterpiece of craftsmanship. This piece is designed to highlight your elegance with its subtle yet striking features."}</p>
+
+                            <div className="flex flex-col sm:flex-row gap-4">
+                                <Button onClick={() => addToCart(product)} className="flex-1">
+                                    Add to Cart
+                                </Button>
+                                <Button onClick={handleDM} variant="outline" className="flex-1 border-blue-600 text-blue-600 hover:bg-blue-50">
+                                    <i className="ph ph-envelope-simple text-xl"></i> DM Me Details
+                                </Button>
+                            </div>
+
+                            <div className="mt-8 border-t border-slate-100 pt-6 grid grid-cols-3 gap-4 text-center">
+                                <div>
+                                    <i className="ph ph-truck text-2xl text-slate-400 mb-2"></i>
+                                    <p className="text-xs text-slate-500">Free Shipping</p>
+                                </div>
+                                <div>
+                                    <i className="ph ph-shield-check text-2xl text-slate-400 mb-2"></i>
+                                    <p className="text-xs text-slate-500">2 Year Warranty</p>
+                                </div>
+                                <div>
+                                    <i className="ph ph-arrow-counter-clockwise text-2xl text-slate-400 mb-2"></i>
+                                    <p className="text-xs text-slate-500">30 Day Returns</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ProductCard = ({ product, setView }) => {
+            const openDetail = () => {
+                // Dispatch custom event or use prop to set selected product
+                window.dispatchEvent(new CustomEvent('selectProduct', { detail: product }));
+                setView('detail');
+            };
+
+            return (
+                <div className="group cursor-pointer">
+                    <div className="relative overflow-hidden rounded-lg mb-4 h-80 bg-slate-100">
+                        <img src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button onClick={openDetail} className="bg-white text-slate-900 px-6 py-2 rounded-full font-medium transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                    <div className="text-center">
+                        <h3 className="text-lg font-medium text-slate-900 group-hover:text-blue-600 transition-colors">{product.name}</h3>
+                        <p className="text-slate-500 mt-1">₹{product.price.toLocaleString()}</p>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- CART ---
+        const Cart = ({ cart, updateCart, setView, currentUser }) => {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            const removeItem = (id) => {
+                const newCart = cart.filter(item => item.id !== id);
+                updateCart(newCart);
+            };
+
+            const changeQty = (id, delta) => {
+                const newCart = cart.map(item => {
+                    if (item.id === id) {
+                        const newQty = Math.max(1, item.qty + delta);
+                        return { ...item, qty: newQty };
+                    }
+                    return item;
+                });
+                updateCart(newCart);
+            };
+
+            const handleCheckout = () => {
+                if (cart.length === 0) return;
+
+                if (!currentUser) {
+                    alert("Please login first to place an order.");
+                    setView('login');
+                    return;
+                }
+
+                let message = `Hello, I would like to place an order for:\n\n`;
+                cart.forEach(item => {
+                    message += `- ${item.name} (${item.category}): ₹${item.price.toLocaleString()} x ${item.qty}\n`;
+                });
+                message += `\nTotal: ₹${total.toLocaleString()}`;
+                message += `\n\nPlease let me know the availability and payment details.`;
+
+                // Try to copy to clipboard
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(message).then(() => {
+                        alert("Order details copied to clipboard!\n\nRedirecting to Instagram...\n1. Paste the message.\n2. Send it to us!");
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    }).catch(err => {
+                        console.error('Failed to copy text: ', err);
+                        // Fallback
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    });
+                } else {
+                    // Fallback for older browsers
+                    window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                }
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto px-4 py-12 animate-fade-in min-h-[60vh]">
+                    <h1 className="text-3xl font-serif font-bold mb-8">Your Shopping Cart</h1>
+                    {cart.length === 0 ? (
+                        <div className="text-center py-20 bg-slate-50 rounded-lg">
+                            <i className="ph ph-shopping-cart text-6xl text-slate-300 mb-4"></i>
+                            <p className="text-slate-500 mb-6">Your cart is currently empty.</p>
+                            <Button onClick={() => setView('shop')}>Continue Shopping</Button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col md:flex-row gap-12">
+                            <div className="flex-1 space-y-6">
+                                {cart.map(item => (
+                                    <div key={item.id} className="flex gap-4 p-4 border border-slate-100 rounded-lg hover:shadow-sm transition-shadow">
+                                        <div className="w-24 h-24 bg-slate-100 rounded-md overflow-hidden flex-shrink-0">
+                                            <img src={item.image} className="w-full h-full object-cover" />
+                                        </div>
+                                        <div className="flex-1">
+                                            <div className="flex justify-between mb-2">
+                                                <h3 className="font-medium text-slate-900">{item.name}</h3>
+                                                <button onClick={() => removeItem(item.id)} className="text-slate-400 hover:text-red-500"><i className="ph ph-trash"></i></button>
+                                            </div>
+                                            <p className="text-slate-500 text-sm mb-4">{item.category}</p>
+                                            <div className="flex justify-between items-center">
+                                                <div className="flex items-center border border-slate-200 rounded">
+                                                    <button onClick={() => changeQty(item.id, -1)} className="px-2 py-1 hover:bg-slate-100">-</button>
+                                                    <span className="px-2 text-sm">{item.qty}</span>
+                                                    <button onClick={() => changeQty(item.id, 1)} className="px-2 py-1 hover:bg-slate-100">+</button>
+                                                </div>
+                                                <span className="font-semibold">₹{(item.price * item.qty).toLocaleString()}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="w-full md:w-80 h-fit bg-slate-50 p-6 rounded-lg border border-slate-200">
+                                <h3 className="font-bold text-lg mb-4">Order Summary</h3>
+                                <div className="flex justify-between mb-2 text-slate-600"><span>Subtotal</span><span>₹{total.toLocaleString()}</span></div>
+                                <div className="flex justify-between mb-4 text-slate-600"><span>Shipping</span><span>Free</span></div>
+                                <div className="border-t border-slate-200 pt-4 flex justify-between font-bold text-lg mb-6"><span>Total</span><span>₹{total.toLocaleString()}</span></div>
+                                <Button className="w-full" onClick={handleCheckout}>Checkout via Instagram</Button>
+                                <p className="text-xs text-center text-slate-400 mt-4">Order details will be copied to your clipboard.</p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- OTHER PAGES ---
+        const About = () => (
+            <div className="max-w-3xl mx-auto px-4 py-16 text-center animate-fade-in">
+                <h1 className="text-4xl font-serif font-bold mb-6">About Silvara Elite</h1>
+                <p className="text-lg text-slate-600 leading-relaxed mb-8">
+                    Founded with a passion for exquisite craftsmanship, Silvara Elite brings you jewelry that transcends trends.
+                    We believe that luxury should be accessible and that every piece should tell a story.
+                </p>
+                <div className="grid grid-cols-2 gap-4 mt-12">
+                    <img src="https://images.unsplash.com/photo-1588880331179-bc9b93a8cb5e?auto=format&fit=crop&q=80&w=600" className="rounded-lg h-64 w-full object-cover" />
+                    <img src="https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&q=80&w=600" className="rounded-lg h-64 w-full object-cover mt-8" />
+                </div>
+            </div>
+        );
+
+        const Contact = () => {
+            const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const msg = `Contact Inquiry\n\nName: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`;
+
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(msg).then(() => {
+                        alert("Message copied to clipboard!\n\nRedirecting to Instagram...\n1. Paste the message.\n2. Send it to us!");
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    }).catch(err => {
+                        console.error('Failed to copy text: ', err);
+                        window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                    });
+                } else {
+                    window.open(`https://ig.me/m/${INSTAGRAM_USERNAME}`, '_blank');
+                }
+            };
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-16 animate-fade-in">
+                    <div className="grid md:grid-cols-2 gap-16">
+                        <div>
+                            <h1 className="text-4xl font-serif font-bold mb-6">Contact Us</h1>
+                            <p className="text-slate-600 mb-8">Have a question about a piece? <br /> help with sizing?<br />We are here to help.</p>
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-4 text-slate-700">
+                                    <i className="ph ph-map-pin text-xl"></i>
+                                    <span>Rajkot, Gujarat, India</span>
+                                </div>
+                                <div className="flex items-center gap-4 text-slate-700">
+                                    <i className="ph ph-envelope text-xl"></i>
+                                    <span>satyamsavera24@gmail.com</span>
+                                </div>
+                                <div className="flex items-center gap-4 text-slate-700">
+                                    <i className="ph ph-phone text-xl"></i>
+                                    <span>+91 6352069888</span>
+                                </div>
+                            </div>
+                        </div>
+                        <form className="bg-slate-50 p-8 rounded-lg border border-slate-200" onSubmit={handleSubmit}>
+                            <Input
+                                placeholder="Your Name"
+                                value={formData.name}
+                                onChange={e => setFormData({ ...formData, name: e.target.value })}
+                                required
+                            />
+                            <Input
+                                type="email"
+                                placeholder="Email Address"
+                                value={formData.email}
+                                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                                required
+                            />
+                            <div className="mb-4">
+                                <textarea
+                                    className="w-full px-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 h-32"
+                                    placeholder="Your Message"
+                                    value={formData.message}
+                                    onChange={e => setFormData({ ...formData, message: e.target.value })}
+                                    required
+                                ></textarea>
+                            </div>
+                            <Button type="submit" className="w-full">Send Message</Button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const Blog = ({ posts, setView, setSelectedBlog }) => {
+            const handleReadMore = (post) => {
+                setSelectedBlog(post);
+                setView('blog-detail');
+            };
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-16 animate-fade-in">
+                    <h1 className="text-4xl font-serif font-bold text-center mb-12">The Silvara Elite Journal</h1>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {posts.length === 0 ? (
+                            <div className="col-span-3 text-center text-slate-500">No blog posts found.</div>
+                        ) : (
+                            posts.map(post => (
+                                <div key={post.id} className="bg-white border border-slate-100 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                                    <div className="h-48 bg-slate-200 overflow-hidden">
+                                        {post.image ? (
+                                            <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full bg-slate-200 flex items-center justify-center text-slate-400">
+                                                <i className="ph ph-image text-4xl"></i>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="p-6">
+                                        <div className="text-xs text-blue-600 font-bold uppercase mb-2">{post.date}</div>
+                                        <h3 className="text-xl font-bold mb-3">{post.title}</h3>
+                                        <p className="text-slate-500 text-sm mb-4 line-clamp-3">{post.excerpt}</p>
+                                        <button onClick={() => handleReadMore(post)} className="text-slate-900 font-medium text-sm border-b border-slate-900 pb-0.5 hover:text-blue-600 hover:border-blue-600">Read More</button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const BlogDetail = ({ post, setView }) => {
+            if (!post) return null;
+            return (
+                <div className="max-w-4xl mx-auto px-4 py-16 animate-fade-in">
+                    <button onClick={() => setView('blog')} className="mb-8 text-slate-500 hover:text-slate-900 flex items-center gap-2">
+                        <i className="ph ph-arrow-left"></i> Back to Blog
+                    </button>
+                    <div className="bg-white rounded-lg overflow-hidden shadow-sm border border-slate-100">
+                        {post.image && (
+                            <div className="h-64 md:h-96 w-full">
+                                <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+                            </div>
+                        )}
+                        <div className="p-8 md:p-12">
+                            <div className="text-sm text-blue-600 font-bold uppercase mb-3">{post.date}</div>
+                            <h1 className="text-3xl md:text-5xl font-serif font-bold text-slate-900 mb-8">{post.title}</h1>
+                            <div className="prose prose-lg text-slate-600 leading-relaxed whitespace-pre-line">
+                                {post.excerpt}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 5. ADMIN PANEL
+        const AdminPanel = ({ products, setProducts, orders, blogPosts, setBlogPosts, setIsAdmin }) => {
+            const [adminView, setAdminView] = useState('dashboard');
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+            // Add Product State
+            const [newProduct, setNewProduct] = useState({ name: '', price: '', category: 'Ring', image: '', desc: '' });
+
+            // Add Blog State
+            const [newBlog, setNewBlog] = useState({ title: '', date: '', excerpt: '', image: '' });
+
+            // Add User State
+            const [users, setUsers] = useState([]);
+
+            useEffect(() => {
+                const fetchUsers = async () => {
+                    if (window.jwFirebase && window.jwFirebase.collection && window.jwFirebase.getDocs) {
+                        try {
+                            const querySnapshot = await window.jwFirebase.getDocs(window.jwFirebase.collection(window.jwFirebase.db, "users"));
+                            const userList = [];
+                            querySnapshot.forEach((doc) => {
+                                userList.push({ id: doc.id, ...doc.data() });
+                            });
+                            setUsers(userList);
+                        } catch (err) {
+                            console.error("Error fetching users:", err);
+                        }
+                    }
+                };
+                if (adminView === 'users') fetchUsers();
+            }, [adminView]);
+
+            // CLOUDINARY WIDGET OPENER
+            const openWidget = (onSuccess) => {
+                if (!window.cloudinary) {
+                    alert("Cloudinary widget not loaded yet. Please refresh or check connection.");
+                    return;
+                }
+
+                window.cloudinary.openUploadWidget({
+                    cloudName: CLOUDINARY_CLOUD_NAME,
+                    uploadPreset: CLOUDINARY_UPLOAD_PRESET,
+                    sources: ['local', 'url', 'camera'],
+                    multiple: false
+                }, (error, result) => {
+                    if (!error && result && result.event === "success") {
+                        console.log('Done! Here is the image info: ', result.info);
+                        onSuccess(result.info.secure_url);
+                    }
+                });
+            };
+
+            const handleAddProduct = (e) => {
+                e.preventDefault();
+                const p = { ...newProduct, id: Date.now(), price: Number(newProduct.price) };
+                setProducts([...products, p]);
+                setAdminView('products');
+                alert('Product Added!');
+                setNewProduct({ name: '', price: '', category: 'Ring', image: '', desc: '' });
+            };
+
+            const handleDelete = (id) => {
+                if (confirm("Delete this product?")) {
+                    setProducts(products.filter(p => p.id !== id));
+                }
+            };
+
+            const handleAddBlog = (e) => {
+                e.preventDefault();
+                const b = { ...newBlog, id: Date.now() };
+                setBlogPosts([...blogPosts, b]);
+                setAdminView('blogs');
+                alert('Blog Post Published!');
+                setNewBlog({ title: '', date: '', excerpt: '', image: '' });
+            };
+
+            const handleDeleteBlog = (id) => {
+                if (confirm("Delete this blog post?")) {
+                    setBlogPosts(blogPosts.filter(p => p.id !== id));
+                }
+            };
+
+            const SidebarItem = ({ view, icon, label }) => (
+                <button
+                    onClick={() => {
+                        setAdminView(view);
+                        setIsMobileMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 mb-1 ${adminView === view ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+                >
+                    <i className={`ph ${icon} text-lg`}></i> {label}
+                </button>
+            );
+
+            return (
+                <div className="flex min-h-screen bg-slate-100 animate-fade-in relative overflow-hidden">
+                    {/* Mobile Overlay */}
+                    {isMobileMenuOpen && (
+                        <div
+                            className="fixed inset-0 bg-black/50 z-40 md:hidden"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                        ></div>
+                    )}
+
+                    {/* Admin Sidebar */}
+                    <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white p-6 flex flex-col justify-between transition-transform duration-300 transform md:relative md:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                        <div>
+                            <div className="flex justify-between items-center mb-8 pl-4">
+                                <h2 className="text-2xl font-serif font-bold">Silvara Elite Admin</h2>
+                                {/* Close button for mobile */}
+                                <button onClick={() => setIsMobileMenuOpen(false)} className="md:hidden text-slate-400 hover:text-white">
+                                    <i className="ph ph-x text-xl"></i>
+                                </button>
+                            </div>
+                            <nav>
+                                <SidebarItem view="dashboard" icon="ph-squares-four" label="Dashboard" />
+                                <SidebarItem view="products" icon="ph-diamond" label="Products" />
+                                <SidebarItem view="add-product" icon="ph-plus-circle" label="Add Product" />
+                                <SidebarItem view="blogs" icon="ph-article" label="Blogs" />
+                                <SidebarItem view="add-blog" icon="ph-pencil-simple" label="Add Blog" />
+                                <SidebarItem view="orders" icon="ph-package" label="Orders" />
+                                <SidebarItem view="users" icon="ph-users" label="Users" />
+                            </nav>
+                        </div>
+                        <button onClick={() => setIsAdmin(false)} className="w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-red-300 hover:bg-red-900/50 hover:text-white transition-colors">
+                            <i className="ph ph-sign-out text-lg"></i> Logout
+                        </button>
+                    </div>
+
+                    {/* Admin Content */}
+                    <div className="flex-1 p-4 md:p-8 overflow-y-auto h-screen">
+                        <header className="flex justify-between items-center mb-8 sticky top-0 bg-slate-100 z-30 py-2">
+                            <div className="flex items-center gap-4">
+                                <button onClick={() => setIsMobileMenuOpen(true)} className="md:hidden p-2 text-slate-800 hover:bg-slate-200 rounded-lg">
+                                    <i className="ph ph-list text-2xl"></i>
+                                </button>
+                                {/* Company Logo / Name */}
+                                <div className="hidden md:block lg:hidden xl:hidden text-xl font-serif font-bold text-slate-900 tracking-wider">Silvara</div>
+                                <h2 className="text-2xl font-bold text-slate-800 capitalize flex items-center gap-2">
+                                    <span className="md:hidden font-serif text-slate-900 tracking-wider mr-2 border-r border-slate-300 pr-3">Silvara</span>
+                                    {adminView.replace('-', ' ')}
+                                </h2>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <div className="text-right hidden sm:block">
+                                    <span className="block text-sm font-semibold text-slate-700">Admin User</span>
+                                    <span className="block text-xs text-slate-500">Super Admin</span>
+                                </div>
+                                <div className="w-10 h-10 bg-slate-300 rounded-full flex items-center justify-center text-slate-500">
+                                    <i className="ph ph-user text-xl"></i>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div className="bg-white rounded-xl shadow-sm p-4 md:p-6 min-h-[500px]">
+                            {/* DASHBOARD VIEW */}
+                            {adminView === 'dashboard' && (
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                    {[
+                                        { label: 'Total Sales', val: '$12,450', color: 'bg-blue-500' },
+                                        { label: 'Orders', val: '45', color: 'bg-indigo-500' },
+                                        { label: 'Products', val: products.length, color: 'bg-purple-500' },
+                                        { label: 'Blog Posts', val: blogPosts.length, color: 'bg-pink-500' }
+                                    ].map((stat, i) => (
+                                        <div key={i} className={`${stat.color} text-white p-6 rounded-lg shadow-lg`}>
+                                            <h3 className="text-sm opacity-80 mb-1">{stat.label}</h3>
+                                            <p className="text-3xl font-bold">{stat.val}</p>
+                                        </div>
+                                    ))}
+                                    <div className="col-span-full mt-8">
+                                        <h3 className="text-lg font-bold mb-4">Recent Activity</h3>
+                                        <div className="border rounded-lg p-4 text-slate-500 text-center">No recent activity</div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* PRODUCTS LIST */}
+                            {adminView === 'products' && (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-slate-100 text-slate-500 text-sm">
+                                                <th className="p-3">Image</th>
+                                                <th className="p-3">Name</th>
+                                                <th className="p-3">Price</th>
+                                                <th className="p-3">Category</th>
+                                                <th className="p-3">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {products.map(p => (
+                                                <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50">
+                                                    <td className="p-3"><img src={p.image} className="w-10 h-10 rounded object-cover bg-slate-100" /></td>
+                                                    <td className="p-3 font-medium">{p.name}</td>
+                                                    <td className="p-3">${p.price}</td>
+                                                    <td className="p-3"><span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">{p.category}</span></td>
+                                                    <td className="p-3">
+                                                        <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-700 text-sm">Delete</button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {/* ADD PRODUCT */}
+                            {adminView === 'add-product' && (
+                                <form onSubmit={handleAddProduct} className="max-w-xl">
+                                    <Input
+                                        label="Product Name"
+                                        value={newProduct.name}
+                                        onChange={e => setNewProduct({ ...newProduct, name: e.target.value })}
+                                        required
+                                    />
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <Input
+                                            label="Price (₹)"
+                                            type="number"
+                                            value={newProduct.price}
+                                            onChange={e => setNewProduct({ ...newProduct, price: e.target.value })}
+                                            required
+                                        />
+                                        <div className="mb-4">
+                                            <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                                            <select
+                                                className="w-full px-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                value={newProduct.category}
+                                                onChange={e => setNewProduct({ ...newProduct, category: e.target.value })}
+                                            >
+                                                <option>Ring</option>
+                                                <option>Necklace</option>
+                                                <option>Earrings</option>
+                                                <option>Bracelet</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* UPDATED CLOUDINARY UPLOAD SECTION */}
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Product Image</label>
+                                        <div className="flex gap-4 items-center">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => openWidget((url) => setNewProduct({ ...newProduct, image: url }))}
+                                            >
+                                                <i className="ph ph-upload-simple"></i>
+                                                {newProduct.image ? "Change Image" : "Upload Image"}
+                                            </Button>
+
+                                            {newProduct.image && (
+                                                <span className="text-green-600 text-sm flex items-center gap-1">
+                                                    <i className="ph ph-check-circle"></i> Image Uploaded
+                                                </span>
+                                            )}
+                                        </div>
+                                        {/* Hidden required input for form validation */}
+                                        <input type="text" className="hidden" value={newProduct.image} required readOnly />
+                                    </div>
+
+                                    {/* IMAGE PREVIEW */}
+                                    {newProduct.image && (
+                                        <div className="mb-6">
+                                            <p className="text-xs text-slate-500 mb-2">Preview:</p>
+                                            <img
+                                                src={newProduct.image}
+                                                alt="Preview"
+                                                className="h-32 w-32 object-cover rounded-lg border-2 border-blue-100 shadow-sm"
+                                            />
+                                        </div>
+                                    )}
+
+                                    <div className="mb-6">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                                        <textarea
+                                            className="w-full px-4 py-2 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            rows="3"
+                                            value={newProduct.desc}
+                                            onChange={e => setNewProduct({ ...newProduct, desc: e.target.value })}
+                                            placeholder="Describe the jewelry piece..."
+                                        ></textarea>
+                                    </div>
+
+                                    <Button type="submit" className="w-full">Add Product to Inventory</Button>
+                                </form>
+                            )}
+
+                            {/* BLOGS LIST */}
+                            {adminView === 'blogs' && (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-slate-100 text-slate-500 text-sm">
+                                                <th className="p-3">Title</th>
+                                                <th className="p-3">Date</th>
+                                                <th className="p-3">Excerpt</th>
+                                                <th className="p-3">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {blogPosts.length === 0 ? <tr><td colSpan="4" className="p-4 text-center text-slate-400">No blog posts found.</td></tr> : blogPosts.map(p => (
+                                                <tr key={p.id} className="border-b border-slate-50 hover:bg-slate-50">
+                                                    <td className="p-3 font-medium">{p.title}</td>
+                                                    <td className="p-3 text-sm text-slate-500">{p.date}</td>
+                                                    <td className="p-3 text-sm text-slate-500 truncate max-w-xs">{p.excerpt}</td>
+                                                    <td className="p-3">
+                                                        <button onClick={() => handleDeleteBlog(p.id)} className="text-red-500 hover:text-red-700 text-sm">Delete</button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {/* ADD BLOG */}
+                            {adminView === 'add-blog' && (
+                                <form onSubmit={handleAddBlog} className="max-w-xl">
+                                    <Input label="Blog Title" value={newBlog.title} onChange={e => setNewBlog({ ...newBlog, title: e.target.value })} required />
+                                    <Input label="Date" type="date" value={newBlog.date} onChange={e => setNewBlog({ ...newBlog, date: e.target.value })} required />
+
+                                    {/* CLOUDINARY FOR BLOG */}
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Blog Image</label>
+                                        <div className="flex gap-4 items-center">
+                                            <Button type="button" onClick={() => openWidget((url) => setNewBlog({ ...newBlog, image: url }))}>
+                                                <i className="ph ph-upload-simple"></i> Upload Image
+                                            </Button>
+                                            {newBlog.image && <span className="text-green-600 text-sm"><i className="ph ph-check-circle"></i> Image Uploaded</span>}
+                                        </div>
+                                    </div>
+                                    {newBlog.image && (
+                                        <div className="mb-4">
+                                            <img src={newBlog.image} className="h-20 w-20 object-cover rounded border border-slate-200" />
+                                        </div>
+                                    )}
+
+                                    <div className="mb-4">
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Content / Excerpt</label>
+                                        <textarea className="w-full px-4 py-2 border border-slate-200 rounded-md" rows="6" value={newBlog.excerpt} onChange={e => setNewBlog({ ...newBlog, excerpt: e.target.value })} required></textarea>
+                                    </div>
+                                    <Button type="submit">Publish Post</Button>
+                                </form>
+                            )}
+
+                            {/* MOCK ORDERS */}
+                            {adminView === 'orders' && (
+                                <div>
+                                    <table className="w-full text-left">
+                                        <thead><tr className="border-b"><th className="p-3">Order ID</th><th className="p-3">Customer</th><th className="p-3">Total</th><th className="p-3">Status</th></tr></thead>
+                                        <tbody>
+                                            <tr className="border-b"><td className="p-3">#1023</td><td className="p-3">Jane Doe</td><td className="p-3">$1,299</td><td className="p-3"><span className="text-green-600 font-bold text-xs bg-green-100 px-2 py-1 rounded">PAID</span></td></tr>
+                                            <tr className="border-b"><td className="p-3">#1024</td><td className="p-3">John Smith</td><td className="p-3">$299</td><td className="p-3"><span className="text-yellow-600 font-bold text-xs bg-yellow-100 px-2 py-1 rounded">PENDING</span></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {/* USERS */}
+                            {adminView === 'users' && (
+                                <div className="overflow-x-auto">
+                                    <h3 className="text-xl font-bold mb-4">Registered Users</h3>
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-slate-100 text-slate-500 text-sm">
+                                                <th className="p-3">Name</th>
+                                                <th className="p-3">Email</th>
+                                                <th className="p-3">Mobile</th>
+                                                <th className="p-3">Joined</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {users.length === 0 ? (
+                                                <tr><td colSpan="4" className="p-4 text-center text-slate-400">No users found.</td></tr>
+                                            ) : (
+                                                users.map(u => (
+                                                    <tr key={u.id} className="border-b border-slate-50 hover:bg-slate-50">
+                                                        <td className="p-3 font-medium">{u.name}</td>
+                                                        <td className="p-3 text-sm text-slate-500">{u.email}</td>
+                                                        <td className="p-3 text-sm text-slate-500">{u.mobile || '-'}</td>
+                                                        <td className="p-3 text-sm text-slate-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+
+        // --- MAIN APP COMPONENT ---
+        const App = () => {
+            const [view, setView] = useState('home'); // home, shop, detail, cart, about, contact, blog, login, signup
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [cart, setCart] = useState([]);
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [selectedBlog, setSelectedBlog] = useState(null);
+            const [currentUser, setCurrentUser] = useState(null);
+
+            // Listen for Auth State
+            useEffect(() => {
+                const checkFirebase = setInterval(() => {
+                    if (window.jwFirebase) {
+                        clearInterval(checkFirebase);
+                        window.jwFirebase.onAuthStateChanged(window.jwFirebase.auth, (user) => {
+                            setCurrentUser(user);
+                            if (user) console.log("User logged in:", user.email);
+                            else console.log("User logged out");
+                        });
+                    }
+                }, 500);
+                return () => clearInterval(checkFirebase);
+            }, []);
+
+            // Persistent Product State
+            const [products, setProducts] = useState(() => {
+                const saved = localStorage.getItem('jw_products');
+                return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+            });
+
+            // Persistent Blog State
+            const [blogPosts, setBlogPosts] = useState(() => {
+                const saved = localStorage.getItem('jw_blog_posts');
+                return saved ? JSON.parse(saved) : INITIAL_BLOG_POSTS;
+            });
+
+            // Save products when changed (Admin)
+            useEffect(() => {
+                localStorage.setItem('jw_products', JSON.stringify(products));
+            }, [products]);
+
+            // Save blogs when changed (Admin)
+            useEffect(() => {
+                localStorage.setItem('jw_blog_posts', JSON.stringify(blogPosts));
+            }, [blogPosts]);
+
+            // Save Cart
+            useEffect(() => {
+                const savedCart = localStorage.getItem('jw_cart');
+                if (savedCart) setCart(JSON.parse(savedCart));
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('jw_cart', JSON.stringify(cart));
+            }, [cart]);
+
+            // Handle Preloader
+            useEffect(() => {
+                const loader = document.getElementById('preloader');
+                if (loader) {
+                    setTimeout(() => {
+                        loader.classList.add('loader-fade-out');
+                        setTimeout(() => loader.remove(), 500);
+                    }, 1000);
+                }
+
+                // Listen for detail view
+                const handleSelect = (e) => setSelectedProduct(e.detail);
+                window.addEventListener('selectProduct', handleSelect);
+                return () => window.removeEventListener('selectProduct', handleSelect);
+            }, []);
+
+            const addToCart = (product) => {
+                const existing = cart.find(x => x.id === product.id);
+                if (existing) {
+                    setCart(cart.map(x => x.id === product.id ? { ...x, qty: x.qty + 1 } : x));
+                } else {
+                    setCart([...cart, { ...product, qty: 1 }]);
+                }
+                alert("Added to Cart");
+            };
+
+            const handleLogout = async () => {
+                if (window.jwFirebase) {
+                    await window.jwFirebase.signOut(window.jwFirebase.auth);
+                    setView('home');
+                    alert("Logged out successfully");
+                }
+            };
+
+            // Scroll to top on view change
+            useEffect(() => {
+                window.scrollTo(0, 0);
+            }, [view, isAdmin]);
+
+            if (isAdmin) {
+                return <AdminPanel products={products} setProducts={setProducts} blogPosts={blogPosts} setBlogPosts={setBlogPosts} setIsAdmin={setIsAdmin} />;
+            }
+
+            return (
+                <div className="flex flex-col min-h-screen">
+                    <Navbar
+                        setView={setView}
+                        cartCount={cart.reduce((a, b) => a + b.qty, 0)}
+                        isAdmin={isAdmin}
+                        setIsAdmin={setIsAdmin}
+                        currentUser={currentUser}
+                        handleLogout={handleLogout}
+                    />
+
+                    <main className="flex-grow">
+                        {view === 'home' && <Home setView={setView} products={products} />}
+                        {view === 'shop' && <Shop products={products} setView={setView} />}
+                        {view === 'detail' && <ProductDetail product={selectedProduct} addToCart={addToCart} setView={setView} currentUser={currentUser} />}
+                        {view === 'cart' && <Cart cart={cart} updateCart={setCart} setView={setView} currentUser={currentUser} />}
+                        {view === 'about' && <About />}
+                        {view === 'contact' && <Contact />}
+                        {view === 'blog' && <Blog posts={blogPosts} setView={setView} setSelectedBlog={setSelectedBlog} />}
+                        {view === 'blog-detail' && <BlogDetail post={selectedBlog} setView={setView} />}
+
+                        {/* Auth Views */}
+                        {view === 'login' && <Login setView={setView} setIsAdmin={setIsAdmin} />}
+                        {view === 'signup' && <SignUp setView={setView} />}
+                    </main>
+
+                    <Footer setView={setView} />
+
+                    {/* Scroll to Top */}
+                    <button
+                        onClick={() => window.scrollTo(0, 0)}
+                        className="fixed bottom-8 right-8 bg-slate-900 text-white p-3 rounded-full shadow-lg hover:bg-blue-600 transition-colors z-40"
+                    >
+                        <i className="ph ph-arrow-up text-xl"></i>
+                    </button>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
